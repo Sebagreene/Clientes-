@@ -90,7 +90,11 @@ $("btnInst").onclick=function(){if(!pedir)return;pedir.prompt();pedir.userChoice
 window.addEventListener("appinstalled",function(){$("instalar").hidden=true});
 function red(){$("sinred").hidden=navigator.onLine!==false}
 window.addEventListener("online",red);window.addEventListener("offline",red);red();
-if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+/* actualización: al volver a la app se busca una versión nueva; cuando llega, la página se recarga sola una vez */
+if("serviceWorker" in navigator){var teniaSW=!!navigator.serviceWorker.controller,recargo=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(!teniaSW||recargo)return;recargo=true;location.reload()});
+  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")r.update().catch(function(){})})}).catch(function(){})})}
 
 pintarLista();ver();
 })();
