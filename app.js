@@ -55,18 +55,20 @@ $("fCod").addEventListener("submit",function(ev){ev.preventDefault();var c=norm(
   .then(function(){btn.disabled=false;btn.textContent=t0;pintarLista()})});
 
 /* ---------- vistas ---------- */
+/* toque propio de cada proyecto (datos.tema): estilos que solo valen mientras se ve ese proyecto */
+function tema(css){var e=$("temaProy");if(!e){e=document.createElement("style");e.id="temaProy";document.head.appendChild(e)}if(e.textContent!==(css||""))e.textContent=css||""}
 function ver(){var h=(location.hash||"").replace("#",""),cs=leer();
   if(!actual){try{actual=sessionStorage.getItem("t7c.actual")}catch(e){}if(cs.indexOf(actual)<0)actual=cs.length===1?cs[0]:null}
   var enProy=VISTAS.indexOf(h)>=0&&!!actual;
   if(!enProy){if(!h&&cs.length===1&&actual){location.replace("#inicio");return}
-    $("v-proyectos").hidden=false;$("proy").hidden=true;$("nav").hidden=true;$("cargando").hidden=true;window.scrollTo(0,0);return}
+    tema("");$("v-proyectos").hidden=false;$("proy").hidden=true;$("nav").hidden=true;$("cargando").hidden=true;window.scrollTo(0,0);return}
   $("v-proyectos").hidden=true;$("nav").hidden=false;
   var box=$("proy");
   var mostrar=function(){box.hidden=false;$("cargando").hidden=true;VISTAS.forEach(function(v){var s=$("v-"+v);if(s)s.hidden=v!==h});
     $("nav").querySelectorAll("a").forEach(function(a){var on=a.getAttribute("href")==="#"+h;if(on){a.setAttribute("aria-current","page");try{a.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}}else a.removeAttribute("aria-current")});window.scrollTo(0,0)};
-  if(box.dataset.cod===actual){mostrar();return}
+  if(box.dataset.cod===actual){tema((abiertos[actual]||{datos:{}}).datos.tema);mostrar();return}
   box.hidden=true;$("cargando").hidden=false;var c=actual;
-  abrirProyecto(c).then(function(P){if(actual!==c)return;box.innerHTML=P.datos.html;box.dataset.cod=c;document.title=(P.datos.nombre||"Proyecto")+" · Trece7";cargarImgs(box,P);mostrar()})
+  abrirProyecto(c).then(function(P){if(actual!==c)return;box.innerHTML=P.datos.html;box.dataset.cod=c;document.title=(P.datos.nombre||"Proyecto")+" · Trece7";tema(P.datos.tema);cargarImgs(box,P);mostrar()})
   .catch(function(){actual=null;location.hash="#proyectos"})}
 window.addEventListener("hashchange",ver);
 
