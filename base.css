@@ -174,3 +174,35 @@ p{margin:0}
 .cargando{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gris);padding-block:40px;text-align:center}
 img[data-enc]{background:var(--regla)}
 .sinred{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:var(--prep-f);color:var(--prep);padding:6px var(--lado-d) 6px var(--lado-i)}
+
+/* ===== v2 (SG 27-11-2026): menos pálido, con más profundidad =====
+   Fondo arena más profundo, bloques como hojas claras que flotan, cabecera elevada y portada con el título sobre la imagen. */
+:root{--papel:#e6ddcd;--hoja:#fdfbf6;--tinta:#161d2c;--tinta-2:#3a4050;--gris:#5d5647;--regla:#d3c8b4;--rotulo:#6f5222;
+  --sombra:0 2px 4px rgba(22,29,44,.10),0 18px 36px -12px rgba(22,29,44,.38);
+  --sombra-hoja:0 1px 2px rgba(22,29,44,.07),0 12px 26px -14px rgba(22,29,44,.34)}
+html,body,.app{background:var(--papel)}
+body::before{background:var(--hoja)}
+.cab{background:var(--hoja);border-bottom:0;box-shadow:0 1px 0 var(--regla),0 10px 22px -14px rgba(22,29,44,.45)}
+.nav a{color:var(--gris)}
+.nav a[aria-current="page"]{color:var(--tinta);font-weight:500;border-bottom-width:3px}
+.vista{gap:18px}
+.bloque,.bloque+.bloque{background:var(--hoja);border-top:3px solid var(--oro);padding:18px 16px 20px;box-shadow:var(--sombra-hoja)}
+.vista>.bloque.pad{margin-left:var(--lado-i);margin-right:var(--lado-d);padding-left:16px;padding-right:16px}
+.tit-vista{padding-top:4px}
+.lista li:last-child,.accesos a:last-child,.etapas li:last-child,.reu:last-of-type{border-bottom:0}
+.accesos a:first-child,.etapas li:first-child,.reu:first-of-type{border-top:0}
+.pie{border-top-color:var(--regla)}
+.nota{background:#f6efe0;padding:12px 14px}
+.tarj{box-shadow:var(--sombra-hoja);border:0;border-top:3px solid var(--oro)}
+.form input{box-shadow:inset 0 2px 5px rgba(22,29,44,.08)}
+.btn{box-shadow:0 10px 18px -10px rgba(20,33,61,.7)}
+.btn.sec{box-shadow:none}
+.plantas img{box-shadow:0 6px 14px -8px rgba(22,29,44,.4)}
+/* portada: el título va sobre la imagen, con un velo marino abajo */
+.portada img{aspect-ratio:1/1}
+.portada::after{content:"";position:absolute;inset:28% 0 0;background:linear-gradient(to bottom,rgba(20,33,61,0),rgba(20,33,61,.66) 42%,rgba(20,33,61,.94));pointer-events:none}
+.portada{box-shadow:0 22px 30px -18px rgba(22,29,44,.6)}
+.portada+.tit-vista{position:relative;z-index:2;margin-top:-258px;min-height:240px;justify-content:flex-end;padding-bottom:18px;padding-left:max(21px,env(safe-area-inset-left,0px));color:#fff}
+.portada+.tit-vista .rot{color:#ecd3a2}
+.portada+.tit-vista .baj{color:#ece6da}
+.portada+.tit-vista h1{text-shadow:0 2px 14px rgba(0,0,0,.35)}
