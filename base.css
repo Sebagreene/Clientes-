@@ -206,3 +206,22 @@ body::before{background:var(--hoja)}
 .portada+.tit-vista .rot{color:#ecd3a2}
 .portada+.tit-vista .baj{color:#ece6da}
 .portada+.tit-vista h1{text-shadow:0 2px 14px rgba(0,0,0,.35)}
+
+/* ===== v3 (SG 27-11-2026): «No me gusta tanto el blanco y me gustaría los bordes redondeados» =====
+   Hojas en arena clara en vez de blanco, fondo un tono más profundo y esquinas redondeadas. */
+:root{--papel:#d9cdb7;--hoja:#efe6d5;--regla:#cdbfa6;--ok-f:#dfe6d2;--prep-f:#f1dfb6;--pend-f:#dcd9d2;--r-hoja:18px;--r-img:14px;--r-ctl:12px}
+.bloque,.bloque+.bloque{border-top:0;border-radius:var(--r-hoja);padding-top:20px}
+.tarj{border-top:0;border-radius:var(--r-hoja);overflow:hidden}
+.foto,.foto-btn,.plantas img{border-radius:var(--r-img)}
+.foto-btn{overflow:hidden}
+.tim{border-radius:8px}
+.btn,.form input,.visor-cab button,.visor-pie button{border-radius:var(--r-ctl)}
+.form input{background:#f6efe1;border-color:var(--gris)}
+.nota{background:#e6d9bf;border-left:0;border-radius:var(--r-ctl);padding:14px 16px}
+.barra i,.avance i{border-radius:4px}
+.avance{border-radius:6px;overflow:hidden}
+.portada{border-radius:0 0 26px 26px;overflow:hidden}
+.portada::before{display:none}
+.sinred{border-radius:0}
+.cab{border-radius:0 0 18px 18px}
+.plantas img{background:#fff;border-color:var(--regla)}
