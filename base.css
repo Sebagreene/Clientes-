@@ -328,3 +328,6 @@ h1 em,h2 em,h3 em,.tarj em,.galeria .t em{font-style:normal}
 .visor-cab button,.visor-pie button{border-radius:var(--r-ctl)}
 .portada{border-radius:0 0 28px 28px;overflow:hidden;box-shadow:0 26px 30px -20px rgba(31,38,32,.7)}
 .portada+.tit-vista{border-radius:0 22px 22px 0;box-shadow:0 3px 0 #18211a,0 22px 28px -14px rgba(31,38,32,.75)}
+
+/* v7 (SG 27-11-2026): en la portada el bloque del nombre baja para que el render se vea limpio; solo lo pisa un poco */
+.portada+.tit-vista{margin-top:-46px}
