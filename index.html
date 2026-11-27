@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f4efe6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trece7">
+<title>Trece7 Clientes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-apple.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+html,body{margin:0}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="cab">
+    <div class="cab-1 pad">
+      <a href="#proyectos" aria-label="Mis proyectos"><img src="trece7.png" alt="trece7 · Dirección integral de proyectos" width="370" height="120"></a>
+      <a class="cab-proy" href="#proyectos" id="lnkProy" hidden>Mis proyectos</a>
+    </div>
+    <p class="sinred" id="sinred" hidden>Sin conexión · se muestra lo último guardado</p>
+    <nav class="nav pad" id="nav" aria-label="Secciones del proyecto" hidden>
+      <a href="#inicio">Inicio</a>
+      <a href="#proyecto">Proyecto</a>
+      <a href="#municipal">Municipal</a>
+      <a href="#imagenes">Imágenes</a>
+      <a href="#terreno">Terreno</a>
+      <a href="#especialidades">Especialidades</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ingreso y lista de proyectos -->
+    <section class="vista pad" id="v-proyectos">
+      <div class="tit-vista">
+        <p class="rot" id="pvRot">Acceso de clientes</p>
+        <h2 id="pvTit">Sus proyectos con <em>Trece7</em></h2>
+        <p class="chico" id="pvBaj">Ingrese el código que le entregamos para ver su proyecto.</p>
+      </div>
+      <div class="tarjs" id="tarjs"></div>
+      <form class="form" id="fCod" autocomplete="off">
+        <label for="cod" id="codLbl">Código del proyecto</label>
+        <input id="cod" name="cod" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABC-12345-67890" maxlength="24" required>
+        <p class="aviso" id="codErr" hidden></p>
+        <button class="btn" id="codBtn" type="submit">Entrar</button>
+      </form>
+      <div class="bloque" id="instalar">
+        <p class="rot">Instalar en el teléfono</p>
+        <button class="btn sec" id="btnInst" type="button" hidden>Instalar la aplicación</button>
+        <p class="txt" id="instIos" hidden>En iPhone: abra esta página en Safari, toque <strong>Compartir</strong> y luego <strong>Agregar a inicio</strong>.</p>
+        <p class="txt" id="instAnd" hidden>En Android: abra el menú del navegador y elija <strong>Instalar aplicación</strong> o <strong>Agregar a la pantalla principal</strong>.</p>
+      </div>
+    </section>
+    <p class="cargando" id="cargando" hidden>Abriendo el proyecto…</p>
+    <div id="proy"></div>
+  </main>
+</div>
+
+<div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-label="Imagen ampliada">
+  <div class="visor-cab"><p id="visorT"></p><button type="button" id="visorX">Cerrar</button></div>
+  <div class="visor-img" id="visorC"><img id="visorI" alt=""></div>
+  <div class="visor-pie"><button type="button" id="visorA">Anterior</button><button type="button" id="visorZ">Acercar</button><button type="button" id="visorS">Siguiente</button></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
