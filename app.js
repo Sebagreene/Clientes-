@@ -89,6 +89,18 @@ var instalada=window.matchMedia("(display-mode: standalone)").matches||navigator
 if(instalada)$("instalar").hidden=true;else if(ios)$("instIos").hidden=false;else $("instAnd").hidden=false;
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();pedir=e;$("btnInst").hidden=false;$("instAnd").hidden=true});
 $("btnInst").onclick=function(){if(!pedir)return;pedir.prompt();pedir.userChoice.then(function(){pedir=null;$("btnInst").hidden=true})};
+/* v8 (SG 28-11-2026): al abrir el enlace sin la app instalada, lo primero es «Instale la aplicación».
+   No se muestra si ya está instalada, si este navegador ya tiene un proyecto guardado o si eligió seguir sin instalar. */
+(function(){var hay=false,salto=false;try{hay=JSON.parse(localStorage.getItem("t7c.codigos")||"[]").length>0}catch(e){}try{salto=sessionStorage.getItem("t7c.sinInst")==="1"}catch(e){}
+  if(instalada||hay||salto)return;var v=$("v-proyectos"),movil=ios||/android/i.test(ua);
+  v.classList.add("paso-inst");$("inst1").hidden=false;
+  if(ios)$("inst1Ios").hidden=false;else if(movil)$("inst1And").hidden=false;else $("inst1Pc").hidden=false;
+  function fin(){v.classList.remove("paso-inst");$("inst1").hidden=true}
+  $("instSeguir").onclick=function(){try{sessionStorage.setItem("t7c.sinInst","1")}catch(e){}fin();window.scrollTo(0,0)};
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();pedir=e;$("btnInst1").hidden=false;$("inst1And").hidden=true;$("inst1Pc").hidden=true});
+  $("btnInst1").onclick=function(){if(!pedir)return;pedir.prompt();pedir.userChoice.then(function(r){pedir=null;if(r&&r.outcome==="accepted"){$("btnInst1").hidden=true}})};
+  window.addEventListener("appinstalled",function(){$("btnInst1").hidden=true;$("inst1And").hidden=true;$("inst1Ok").hidden=false;$("instSeguir").textContent="Seguir aquí, en el navegador"});
+})();
 window.addEventListener("appinstalled",function(){$("instalar").hidden=true});
 function red(){$("sinred").hidden=navigator.onLine!==false}
 window.addEventListener("online",red);window.addEventListener("offline",red);red();

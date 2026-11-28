@@ -331,3 +331,18 @@ h1 em,h2 em,h3 em,.tarj em,.galeria .t em{font-style:normal}
 
 /* v7 (SG 27-11-2026): en la portada el bloque del nombre baja para que el render se vea limpio; solo lo pisa un poco */
 .portada+.tit-vista{margin-top:-46px}
+
+/* v8 (SG 28-11-2026): primer paso al abrir el enlace = instalar la aplicación */
+.paso-inst>*:not(.inst1){display:none!important}
+.inst1{display:flex;flex-direction:column;gap:14px;padding:26px 20px 22px;margin-top:8px;background:var(--bloque);color:#fff;border-radius:var(--r-bloque,18px);box-shadow:0 22px 40px -22px rgba(31,38,32,.75),0 2px 0 rgba(255,255,255,.06) inset}
+.inst1-ico{width:88px;height:88px;border-radius:20px;box-shadow:0 14px 26px -12px rgba(0,0,0,.7)}
+.inst1 .rot{color:var(--acento-claro,#b9d79a)}
+.inst1 h2{color:#fff;margin:0}
+.inst1 h2 em{color:var(--acento-claro,#b9d79a);font-style:normal}
+.inst1 .txt{color:rgba(255,255,255,.86);margin:0}
+.inst1-pasos{margin:0;padding:0;list-style:none;counter-reset:p;display:flex;flex-direction:column;gap:9px}
+.inst1-pasos li{counter-increment:p;position:relative;background:rgba(255,255,255,.08);border-radius:12px;padding:12px 13px 12px 51px;line-height:1.4;color:#fff}
+.inst1-pasos li::before{content:counter(p);position:absolute;left:13px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--oro);color:#1f2620;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.inst1 .btn{align-self:stretch}
+.inst1 .aviso.ok{background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:11px 13px;margin:0}
+.inst1-seguir{align-self:center;background:none;border:0;padding:10px 8px;font:inherit;font-size:14px;color:rgba(255,255,255,.78);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
