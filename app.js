@@ -57,7 +57,10 @@ $("fCod").addEventListener("submit",function(ev){ev.preventDefault();var c=norm(
 /* ---------- vistas ---------- */
 /* toque propio de cada proyecto (datos.tema): estilos que solo valen mientras se ve ese proyecto */
 function tema(css){var e=$("temaProy");if(!e){e=document.createElement("style");e.id="temaProy";document.head.appendChild(e)}if(e.textContent!==(css||""))e.textContent=css||""}
+function faltaInst(){var ins=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,sal=false;try{sal=sessionStorage.getItem("t7c.sinInst")==="1"}catch(e){}return !ins&&!sal}
 function ver(){var h=(location.hash||"").replace("#",""),cs=leer();
+  /* en el navegador, primero la pantalla «Instale la aplicación» (aunque haya un proyecto guardado) */
+  if(faltaInst()){tema("");$("v-proyectos").hidden=false;$("proy").hidden=true;$("nav").hidden=true;$("cargando").hidden=true;return}
   if(!actual){try{actual=sessionStorage.getItem("t7c.actual")}catch(e){}if(cs.indexOf(actual)<0)actual=cs.length===1?cs[0]:null}
   var enProy=VISTAS.indexOf(h)>=0&&!!actual;
   if(!enProy){if(!h&&cs.length===1&&actual){location.replace("#inicio");return}
@@ -90,13 +93,14 @@ if(instalada)$("instalar").hidden=true;else if(ios)$("instIos").hidden=false;els
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();pedir=e;$("btnInst").hidden=false;$("instAnd").hidden=true});
 $("btnInst").onclick=function(){if(!pedir)return;pedir.prompt();pedir.userChoice.then(function(){pedir=null;$("btnInst").hidden=true})};
 /* v8 (SG 28-11-2026): al abrir el enlace sin la app instalada, lo primero es «Instale la aplicación».
-   No se muestra si ya está instalada, si este navegador ya tiene un proyecto guardado o si eligió seguir sin instalar. */
-(function(){var hay=false,salto=false;try{hay=JSON.parse(localStorage.getItem("t7c.codigos")||"[]").length>0}catch(e){}try{salto=sessionStorage.getItem("t7c.sinInst")==="1"}catch(e){}
-  if(instalada||hay||salto)return;var v=$("v-proyectos"),movil=ios||/android/i.test(ua);
+   No se muestra dentro de la app instalada ni, por esa visita, si eligió seguir sin instalar. */
+(function(){var salto=false;try{salto=sessionStorage.getItem("t7c.sinInst")==="1"}catch(e){}
+  /* SG 28-11-2026: siempre que se abra el enlace en el navegador (sin instalar), aunque ya tenga un proyecto guardado */
+  if(instalada||salto)return;var v=$("v-proyectos"),movil=ios||/android/i.test(ua);
   v.classList.add("paso-inst");$("inst1").hidden=false;
   if(ios)$("inst1Ios").hidden=false;else if(movil)$("inst1And").hidden=false;else $("inst1Pc").hidden=false;
   function fin(){v.classList.remove("paso-inst");$("inst1").hidden=true}
-  $("instSeguir").onclick=function(){try{sessionStorage.setItem("t7c.sinInst","1")}catch(e){}fin();window.scrollTo(0,0)};
+  $("instSeguir").onclick=function(){try{sessionStorage.setItem("t7c.sinInst","1")}catch(e){}fin();window.scrollTo(0,0);ver()};
   window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();pedir=e;$("btnInst1").hidden=false;$("inst1And").hidden=true;$("inst1Pc").hidden=true});
   $("btnInst1").onclick=function(){if(!pedir)return;pedir.prompt();pedir.userChoice.then(function(r){pedir=null;if(r&&r.outcome==="accepted"){$("btnInst1").hidden=true}})};
   window.addEventListener("appinstalled",function(){$("btnInst1").hidden=true;$("inst1And").hidden=true;$("inst1Ok").hidden=false;$("instSeguir").textContent="Seguir aquí, en el navegador"});
