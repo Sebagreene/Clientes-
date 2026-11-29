@@ -125,7 +125,7 @@ function secProyecto(c,d,viejo,n,imgs){
   const ci=lineas(c.proCifras).filter(i=>!i.g),ti=lineas(c.proTipos).filter(i=>!i.g);
   if(ci.length||ti.length){h+='\n\n      <div class="bloque">\n        <p class="rot">'+esc(c.proCifrasTit||'El proyecto en cifras')+'</p>';
     if(ci.length){h+='\n        <div class="ficha">';ci.forEach(i=>{h+='\n          <div><p class="rot">'+esc(i.a)+'</p><p class="dato'+(/^\d/.test(i.b)?' num':'')+'">'+esc(i.b)+'</p>'+(i.c?'<p class="chico">'+esc(i.c)+'</p>':'')+'</div>'});h+='\n        </div>'}
-    if(ti.length){h+='\n        <ul class="lista">';ti.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+'</span><span class="num">'+esc(i.b)+'</span></li>'});h+='\n        </ul>'}
+    if(ti.length){if(c.proTiposTit)h+='\n        <p class="grupo">'+esc(c.proTiposTit)+'</p>';h+='\n        <ul class="lista">';ti.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+'</span>'+(i.b?'<span class="num">'+esc(i.b)+'</span>':'')+'</li>'});h+='\n        </ul>'}
     h+='\n      </div>'}
   const pl=lineas(c.proPlanos).filter(i=>!i.g);
   if(pl.length){const tp=c.proPlanosTit||'Planos';h+='\n\n      <div class="bloque">\n        <p class="rot">'+esc(tp)+'</p>\n        <div class="plantas" data-galeria="'+esc(tp)+'">';
