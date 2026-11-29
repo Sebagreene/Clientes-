@@ -6,13 +6,35 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const fecha=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?m[3]+'-'+m[2]+'-'+m[1]:''};
 const PROHIBIDO=/\bUF\b|\$\s?\d|\bCLP\b|honorario|aval[uú]o|tasaci[oó]n/i;
 function conEm(t){const i=t.lastIndexOf('·');return i<0?esc(t):esc(t.slice(0,i+1))+' <em>'+esc(t.slice(i+1).trim())+'</em>'}
+/* ===== Alcance contratado (29-11-2026) =====
+   El cliente ve solo lo que contrató. contenido.alcance = claves separadas por coma; alcEnTrabajo = la etapa en trabajo;
+   alcPasos = un paso por línea («Paso | nota»), si falta se usan los propuestos; alcPaso = número del paso actual;
+   alcEsp = especialidades que se muestran (separadas por «;») mientras «especialidades» no esté contratada.
+   Sin alcance, la app se arma como antes (7 etapas de la oficina y todas las especialidades). */
+const ALC=[['cabida','Estudio de cabida',['Antecedentes del terreno','Estudio de la normativa','Análisis del terreno','Cabida y alternativas','Entrega del estudio']],
+ ['anteproyecto','Anteproyecto',['Análisis del terreno y normativa','Propuesta conceptual','Anteproyecto','Ingreso a la Dirección de Obras','Aprobación del anteproyecto']],
+ ['arquitectura','Proyecto de arquitectura',['Arquitectura de detalle','Coordinación con especialidades','Planos y especificaciones técnicas','Entrega del proyecto']],
+ ['permiso','Permiso de edificación',['Preparación del expediente','Ingreso a la Dirección de Obras','Observaciones y respuestas','Aprobación del permiso']],
+ ['especialidades','Especialidades y coordinación',['Contratación de especialistas','Desarrollo de los proyectos','Coordinación con arquitectura','Proyectos de especialidades aprobados']],
+ ['obra','Control de obra',['Inicio de obra','Obra gruesa','Terminaciones','Recepción municipal','Entrega']]];
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function alcDe(c){const pid=String(c.alcance||'').split(',').map(x=>x.trim()).filter(Boolean),keys=ALC.map(a=>a[0]).filter(k=>pid.includes(k));
+  if(!keys.length)return null;
+  const et=keys.includes(c.alcEnTrabajo)?c.alcEnTrabajo:keys[0],def=ALC.find(a=>a[0]===et);
+  let pasos=String(c.alcPasos||'').split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split('|').map(y=>y.trim());return{a:p[0],b:p[1]||''}}).filter(p=>p.a);
+  if(!pasos.length)pasos=def[2].map(a=>({a,b:''}));
+  const n=Math.max(1,Math.min(pasos.length,parseInt(c.alcPaso,10)||1)),pri=ALC.findIndex(a=>a[0]===keys[0]);
+  return{et,nombre:def[1],pasos,n,otras:ALC.filter(a=>keys.includes(a[0])&&a[0]!==et).map(a=>a[1]),
+    sig:ALC.filter((a,i)=>i>pri&&!keys.includes(a[0])).map(a=>a[1]),
+    esp:keys.includes('especialidades')?null:String(c.alcEsp||'').split(';').map(norm).filter(Boolean)}}
 function aplicarCliente(d,cli){
   const c=cli.contenido||{},n=Math.max(0,Math.min(7,parseInt(cli.etapa,10)||0));
   const todo=Object.values(c).join(' \n ');
   if(PROHIBIDO.test(todo))throw new Error('El contenido del cliente trae un monto o dato económico: no se publica ('+d.nombre+')');
   if(!c.titulo||!c.enQue)throw new Error('Falta el nombre o «En qué estamos» ('+d.nombre+')');
-  let barra='';for(let i=1;i<=7;i++)barra+=i<n?'<i class="h"></i>':i===n?'<i class="a"></i>':'<i></i>';
-  let h='<div class="bloque pad">\n        <p class="rot">En qué estamos</p>\n        <h2>'+conEm(c.enQue)+'</h2>\n        <p class="txt">Etapa '+n+' de 7'+(c.enQueTxt?' · '+esc(c.enQueTxt):'')+'</p>\n        <div class="barra" role="img" aria-label="Etapa '+n+' de 7">'+barra+'</div>\n      </div>';
+  const al=alcDe(c),bn=al?al.n:n,bt=al?al.pasos.length:7,av=(al?'Paso ':'Etapa ')+bn+' de '+bt;
+  let barra='';for(let i=1;i<=bt;i++)barra+=i<bn?'<i class="h"></i>':i===bn?'<i class="a"></i>':'<i></i>';
+  let h='<div class="bloque pad">\n        <p class="rot">En qué estamos'+(al?' · '+esc(al.nombre):'')+'</p>\n        <h2>'+conEm(c.enQue)+'</h2>\n        <p class="txt">'+av+(c.enQueTxt?' · '+esc(c.enQueTxt):'')+'</p>\n        <div class="barra" role="img" aria-label="'+av+'">'+barra+'</div>\n      </div>';
   if(c.hito)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Próximo hito</p>\n        <h3>'+esc(c.hito)+'</h3>\n        <p class="chico">'+(c.hitoFecha?'<span class="num">'+fecha(c.hitoFecha)+'</span>':'Fecha por confirmar')+(c.hitoNota?' · '+esc(c.hitoNota):'')+'</p>\n      </div>';
   if(c.reunionTitulo||c.reunionTxt)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Última reunión'+(c.reunionFecha?' · <span class="num">'+fecha(c.reunionFecha)+'</span>':'')+'</p>\n        <h3>'+esc(c.reunionTitulo||'')+'</h3>\n        '+(c.reunionTxt?'<p class="txt">'+esc(c.reunionTxt)+'</p>':'')+'\n      </div>';
   const A='<!--c:inicio-->',B='<!--/c:inicio-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
@@ -22,7 +44,7 @@ function aplicarCliente(d,cli){
   const hoy=fecha(new Date(Date.now()-3*3600e3).toISOString());
   if(c.titulo!==d.nombre){d.nombre=c.titulo;d.nombreHtml=esc(c.titulo)}
   if(c.lugar)d.lugar=c.lugar;
-  d.estado='Etapa '+n+' de 7 · '+c.enQue.replace(/\s*·\s*/g,' ');
+  d.estado=av+' · '+c.enQue.replace(/\s*·\s*/g,' ');
   d.actualizado=hoy;
   d.html=d.html.replace(/Publicado por (Trece7|GreeneStudio) · [\d-]+/,(m,e)=>'Publicado por '+e+' · '+hoy);
   return d}
@@ -61,11 +83,13 @@ function secMunicipal(c){const its=lineas(c.munDocs),docs=its.filter(i=>!i.g),n=
   if(c.munNecesita)h+='\n\n      <div class="bloque">\n        <p class="rot">Lo que necesitamos del propietario</p>\n        <p class="nota">'+esc(c.munNecesita)+'</p>\n      </div>';
   if(c.munAl)h+='\n      <p class="pie">Lista del expediente al '+fecha(c.munAl)+'</p>';
   return {h,de:PASOS_C[p-1]+(docs.length?' · '+n.ok+' de '+docs.length+' documentos listos':'')}}
-function secEspecialidades(c){const its=lineas(c.espLista),e=its.filter(i=>!i.g),n={ok:0,prep:0,pend:0};e.forEach(i=>n[estado(i.b)]++);
+function secEspecialidades(c){let its=lineas(c.espLista);const al=alcDe(c);
+  if(al&&al.esp){its=its.filter(i=>i.g||al.esp.includes(norm(i.a)));its=its.filter((i,k)=>!i.g||(its[k+1]&&!its[k+1].g))}   // solo las del alcance; sin grupos vacíos
+  const e=its.filter(i=>!i.g),n={ok:0,prep:0,pend:0};e.forEach(i=>n[estado(i.b)]++);
   let h=tit('Estatus de especialidades',c.espTitulo,c.espNota)+'\n      <div class="bloque">'+listaEst(its,'Por contratar')+'\n      </div>';
   if(c.espAl)h+='\n      <p class="pie">Especialidades al '+fecha(c.espAl)+'</p>';
   const pc=e.filter(i=>estado(i.b)==='pend').every(i=>/contrat/i.test(i.b||'Por contratar'));
-  return {h,de:(n.ok+n.prep?(n.ok+n.prep)+' en curso · ':'')+n.pend+(pc?' por contratar':' por iniciar')}}
+  return {h,de:(n.ok+n.prep?(n.ok+n.prep)+' en curso':'')+(n.pend||!(n.ok+n.prep)?(n.ok+n.prep?' · ':'')+n.pend+(pc?' por contratar':' por iniciar'):'')}}
 function secRender(c,d,viejo,n,imgs){const f=lineas(c.renFotos).filter(i=>!i.g),dim=dimSubidas(imgs);
   viejo.replace(/data-ver="([^"]+)"[^>]*><img[^>]*alt="([^"]*)" width="(\d+)" height="(\d+)"/g,(m,a,al,w,hh)=>{dim[a]={al,w,hh};return m});
   const GIF='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
@@ -108,7 +132,12 @@ function secProyecto(c,d,viejo,n,imgs){
     pl.forEach(i=>{const q=dim[i.a];if(!q)throw new Error('Proyecto: el plano «'+i.a+'» no está cargado en la app ni subido en el tablero ('+d.nombre+').');
       h+='\n          <figure><button class="foto-btn" data-ver="'+esc(i.a)+'" data-t="'+esc(i.b)+'"><img class="foto" data-enc="'+esc(i.a)+'" src="'+GIF+'" alt="'+esc(q.al||i.b)+'" width="'+q.w+'" height="'+q.hh+'"></button><figcaption>'+esc(i.c||i.b)+'</figcaption></figure>'});
     h+='\n        </div>\n        <p class="chico">Toque un plano para verlo grande.</p>\n      </div>'}
-  if(n>=1){h+='\n\n      <div class="bloque">\n        <p class="rot">Etapas del proyecto</p>\n        <ol class="etapas">';
+  const al=alcDe(c);
+  if(al){h+='\n\n      <div class="bloque">\n        <p class="rot">Pasos · '+esc(al.nombre)+'</p>\n        <ol class="etapas">';
+    al.pasos.forEach((p,k)=>{const e=k+1,nota=p.b||(e===al.n?c.proEtapaNota:'');h+='\n          <li'+(e===al.n?' class="act"':e>al.n?' class="fut"':'')+'><span class="n">'+e+'</span><span class="nm">'+esc(p.a)+(nota?'<span class="sub">'+esc(nota)+'</span>':'')+'</span><span class="tim '+(e<al.n?'ok">Hecho':e===al.n?'prep">En trabajo':'pend">Por iniciar')+'</span></li>'});
+    h+='\n        </ol>'+(al.otras.length?'\n        <p class="chico">También contratado: '+esc(al.otras.join(' · '))+'</p>':'')+'\n      </div>';
+    if(al.sig.length)h+='\n\n      <div class="bloque">\n        <p class="rot">Etapas siguientes</p>\n        <p class="chico">'+esc(al.sig.join(' · '))+'</p>\n      </div>'}
+  else if(n>=1){h+='\n\n      <div class="bloque">\n        <p class="rot">Etapas del proyecto</p>\n        <ol class="etapas">';
     ETAPAS_C.forEach((nm,k)=>{const e=k+1;h+='\n          <li'+(e===n?' class="act"':e>n?' class="fut"':'')+'><span class="n">'+e+'</span><span class="nm">'+esc(nm)+(e===n&&c.proEtapaNota?'<span class="sub">'+esc(c.proEtapaNota)+'</span>':'')+'</span><span class="tim '+(e<n?'ok">Hecha':e===n?'prep">En trabajo':'pend">Por iniciar')+'</span></li>'});
     h+='\n        </ol>\n      </div>'}
   const re=lineas(c.proReuniones).filter(i=>!i.g);
@@ -128,4 +157,4 @@ function aplicarSecciones(d,c,n,imgs){
     d.html=d.html.slice(0,a+A.length)+'\n      '+r.h+'\n    '+d.html.slice(b);
     if(r.de){const re=new RegExp('(<a href="#'+SEC[k]+'">.*?<span class="de">)[^<]*(</span>)');if(re.test(d.html))d.html=d.html.replace(re,(m,x,y)=>x+esc(r.de)+y)}}
   return d}
-module.exports={aplicarCliente,aplicarSecciones,lineas,estado,usadas};
+module.exports={aplicarCliente,aplicarSecciones,lineas,estado,usadas,alcDe,ALC};
