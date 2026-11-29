@@ -29,8 +29,10 @@ function alcDe(c){const pid=String(c.alcance||'').split(',').map(x=>x.trim()).fi
     esp:keys.includes('especialidades')?null:String(c.alcEsp||'').split(';').map(norm).filter(Boolean)}}
 function aplicarCliente(d,cli){
   const c=cli.contenido||{},n=Math.max(0,Math.min(7,parseInt(cli.etapa,10)||0));
-  const todo=Object.values(c).join(' \n ');
-  if(PROHIBIDO.test(todo))throw new Error('El contenido del cliente trae un monto o dato económico: no se publica ('+d.nombre+')');
+  /* «rol de avalúo» es un identificador, no un monto. En la lista del expediente municipal (munDocs) van nombres de documentos
+     («Certificado de avalúo fiscal», «Presupuesto de la obra»): ahí solo se bloquean cifras. */
+  const todo=Object.keys(c).filter(k=>k!=='munDocs').map(k=>c[k]).join(' \n ').replace(/rol(es)?\s+de\s+aval[uú]os?/gi,'rol');
+  if(PROHIBIDO.test(todo)||/\bUF\b|\$\s?\d|\bCLP\b/i.test(String(c.munDocs||'')))throw new Error('El contenido del cliente trae un monto o dato económico: no se publica ('+d.nombre+')');
   if(!c.titulo||!c.enQue)throw new Error('Falta el nombre o «En qué estamos» ('+d.nombre+')');
   const al=alcDe(c),bn=al?al.n:n,bt=al?al.pasos.length:7,av=(al?'Paso ':'Etapa ')+bn+' de '+bt;
   let barra='';for(let i=1;i<=bt;i++)barra+=i<bn?'<i class="h"></i>':i===bn?'<i class="a"></i>':'<i></i>';
