@@ -46,6 +46,11 @@ if(!d.archivos)d.archivos={};
   if(buf.length>8e6)throw new Error('«'+a+'» pesa más de 8 MB');
   const id='f'+String(++n).padStart(2,'0'),iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',llave,iv);
   fs.writeFileSync(path.join(dest,id+'.enc'),Buffer.concat([iv,c.update(buf),c.final(),c.getAuthTag()]));d.archivos[a]=id;nuevas.push(a)}}
+// Look propio del proyecto (29-11-2026): herramientas/temas/<pid>.css, si existe. Solo estilos, con imágenes incrustadas (data:).
+{const ft=path.join(__dirname,'temas',String(d.pid||'')+'.css');
+ if(/^[\w-]+$/.test(String(d.pid||''))&&fs.existsSync(ft)){const t=fs.readFileSync(ft,'utf8');
+  if(/@import|<|url\((?!"data:image\/svg\+xml,)/i.test(t))throw new Error('El tema del proyecto trae algo que no es estilo propio (enlace externo o marcas)');
+  d.tema=t}}
 cl.aplicarCliente(d,cli);
 const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',llave,iv);
 fs.writeFileSync(f,Buffer.concat([iv,c.update(Buffer.from(JSON.stringify(d),'utf8')),c.final(),c.getAuthTag()]));
