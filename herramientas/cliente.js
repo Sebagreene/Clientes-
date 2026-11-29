@@ -39,15 +39,20 @@ function aplicarCliente(d,cli){
   let h='<div class="pad"><span class="tim ok">Actualizado el '+hoy+'</span></div>\n\n      <div class="bloque pad">\n        <p class="rot">En qué estamos'+(al?' · '+esc(al.nombre):'')+'</p>\n        <h2>'+conEm(c.enQue)+'</h2>\n        <p class="txt">'+av+(c.enQueTxt?' · '+esc(c.enQueTxt):'')+'</p>\n        <div class="barra" role="img" aria-label="'+av+'">'+barra+'</div>\n      </div>';
   if(c.hito)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Próximo hito</p>\n        <h3>'+esc(c.hito)+'</h3>\n        <p class="chico">'+(c.hitoFecha?'<span class="num">'+fecha(c.hitoFecha)+'</span>':'Fecha por confirmar')+(c.hitoNota?' · '+esc(c.hitoNota):'')+'</p>\n      </div>';
   if(c.reunionTitulo||c.reunionTxt)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Última reunión'+(c.reunionFecha?' · <span class="num">'+fecha(c.reunionFecha)+'</span>':'')+'</p>\n        <h3>'+esc(c.reunionTitulo||'')+'</h3>\n        '+(c.reunionTxt?'<p class="txt">'+esc(c.reunionTxt)+'</p>':'')+'\n      </div>';
+  /* Cabecera (solo en proyectos creados desde el tablero, que traen la marca c:cab): portada, lugar, nombre y bajada. */
+  {const A0='<!--c:cab-->',B0='<!--/c:cab-->',a0=d.html.indexOf(A0),b0=d.html.indexOf(B0);
+   if(a0>=0&&b0>a0){const port=portadaDe(c),GIF='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    d.html=d.html.slice(0,a0+A0.length)+(port?'<div class="portada"><img data-enc="'+esc(port)+'" src="'+GIF+'" alt="'+esc(sinEm(c.titulo))+'"></div>\n      ':'')+'<div class="tit-vista pad">\n        '+(c.lugar?'<p class="rot">'+esc(c.lugar)+'</p>\n        ':'')+'<h1>'+em(c.titulo)+'</h1>'+(c.bajada?'\n        <p class="baj">'+esc(c.bajada)+'</p>':'')+'\n      </div>'+d.html.slice(b0);
+    d.portada=port||''}}
   const A='<!--c:inicio-->',B='<!--/c:inicio-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
   if(a<0||b<a)throw new Error('datos.json sin marcas c:inicio ('+d.nombre+')');
   d.html=d.html.slice(0,a+A.length)+h+d.html.slice(b);
   aplicarSecciones(d,c,n,cli.imagenes);
-  if(c.titulo!==d.nombre){d.nombre=c.titulo;d.nombreHtml=esc(c.titulo)}
+  if(sinEm(c.titulo)!==d.nombre||/\*/.test(c.titulo)){d.nombre=sinEm(c.titulo);d.nombreHtml=em(c.titulo)}
   if(c.lugar)d.lugar=c.lugar;
   d.estado=av+' · '+c.enQue.replace(/\s*·\s*/g,' ');
   d.actualizado=hoy;
-  d.html=d.html.replace(/Publicado por (Trece7|GreeneStudio) · [\d-]+/,(m,e)=>'Publicado por '+e+' · '+hoy);
+  d.html=d.html.replace(/Publicado por (Trece7|GreeneStudio) · [\d-]*/,(m,e)=>'Publicado por '+(d.nuevo?(cli.empresa==='greenestudio'?'GreeneStudio':'Trece7'):e)+' · '+hoy);
   return d}
 
 /* ===== Secciones Municipal, Especialidades, Render y Terreno (28-11-2026) =====
@@ -65,7 +70,14 @@ const ETAPAS_C=['Antecedentes','Cotizaciones','Contrato','Arquitectura conceptua
 const SEC={proyecto:'proyecto',municipal:'municipal',especialidades:'especialidades',render:'imagenes',terreno:'terreno'};
 /* Imágenes subidas desde el tablero (29-11-2026): clientesAprob/<pid>.imagenes = [{archivo, assetId, w, h}]. */
 function dimSubidas(imgs){const o={};(Array.isArray(imgs)?imgs:[]).forEach(x=>{if(x&&x.archivo&&x.w>0&&x.h>0)o[x.archivo]={al:'',w:Math.round(x.w),hh:Math.round(x.h)}});return o}
-function usadas(c){const o={};[c.renTitulo&&c.renFotos,c.proTitulo&&c.proPlanos].forEach(t=>lineas(t).forEach(i=>{if(!i.g&&i.a)o[i.a]=1}));return Object.keys(o)}
+function portadaDe(c){const p=String(c.portada||'').trim();if(p)return p;const f=c.renTitulo?lineas(c.renFotos).filter(i=>!i.g&&i.a):[];return f.length?f[0].a:''}
+function usadas(c){const o={};[c.renTitulo&&c.renFotos,c.proTitulo&&c.proPlanos].forEach(t=>lineas(t).forEach(i=>{if(!i.g&&i.a)o[i.a]=1}));const p=portadaDe(c);if(p)o[p]=1;return Object.keys(o)}
+/* Proyecto nuevo, creado desde el tablero (29-11-2026): todo sale del contenido aprobado. Las secciones sin escribir quedan ocultas. */
+function plantilla(cli){const c=cli.contenido||{};
+  const sec=(id,k,pad)=>'    <section class="vista'+(pad?' pad':'')+'" id="v-'+id+'" hidden><!--c:'+k+'--><!--/c:'+k+'--></section>\n\n';
+  return {v:'1',nuevo:true,pid:cli.pid||'',nombre:sinEm(c.titulo),nombreHtml:em(c.titulo),lugar:c.lugar||'',estado:'',portada:'',actualizado:'',tema:'',archivos:{},ver:Date.now().toString(36),
+    html:'\n    <section class="vista" id="v-inicio">\n      <!--c:cab--><!--/c:cab-->\n\n      <!--c:inicio--><!--/c:inicio-->\n\n      <!--c:accesos--><!--/c:accesos-->\n\n      <div class="pad"><p class="pie">Publicado por Trece7 · </p></div>\n    </section>\n\n'+
+      sec('proyecto','proyecto',1)+sec('municipal','municipal',1)+sec('imagenes','render',1)+sec('terreno','terreno',1)+sec('especialidades','especialidades',1)}}
 function tit(rot,h,sub){return '<div class="tit-vista">\n        <p class="rot">'+esc(rot)+'</p>\n        <h2>'+em(h)+'</h2>\n        '+(sub?'<p class="chico">'+numSpan(sub)+'</p>\n      ':'')+'</div>'}
 function listaEst(its,def){let h='',ab=false,prim=true;const cierra=()=>{if(ab){h+='\n        </ul>';ab=false}};
   for(const i of its){if(i.g){cierra();h+='\n        <p class="'+(prim?'rot':'grupo')+'">'+esc(i.g)+'</p>';prim=false;continue}
@@ -150,12 +162,24 @@ function aplicarSecciones(d,c,n,imgs){
   // La sección Proyecto puede no traer marcas en datos publicados antes del 29-11-2026: se le ponen.
   if(c.proTitulo&&d.html.indexOf('<!--c:proyecto-->')<0){const m=/<section class="vista pad" id="v-proyecto"[^>]*>/.exec(d.html);
     if(m){const a=m.index+m[0].length,b=d.html.indexOf('</section>',a);if(b>a)d.html=d.html.slice(0,a)+'<!--c:proyecto-->'+d.html.slice(a,b)+'<!--/c:proyecto-->'+d.html.slice(b)}}
+  const des={};
   const hacer={proyecto:c.proTitulo&&secProyecto,municipal:c.munTitulo&&secMunicipal,especialidades:c.espTitulo&&secEspecialidades,render:c.renTitulo&&secRender,terreno:c.terTitulo&&secTerreno};
   for(const k of Object.keys(hacer)){if(!hacer[k])continue;
     const A='<!--c:'+k+'-->',B='<!--/c:'+k+'-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
     if(a<0||b<a)throw new Error('datos.json sin marcas c:'+k+' ('+d.nombre+')');
     const r=hacer[k](c,d,d.html.slice(a,b),n,imgs);
     d.html=d.html.slice(0,a+A.length)+'\n      '+r.h+'\n    '+d.html.slice(b);
+    des[k]=r.de||'';
     if(r.de){const re=new RegExp('(<a href="#'+SEC[k]+'">.*?<span class="de">)[^<]*(</span>)');if(re.test(d.html))d.html=d.html.replace(re,(m,x,y)=>x+esc(r.de)+y)}}
+  /* Secciones vacías: se ocultan del menú con el estilo propio del proyecto (datos.tema), sin tocar la app. */
+  const NOM={proyecto:'Proyecto',municipal:'Municipal',render:'Render',terreno:'Terreno',especialidades:'Especialidades'},vacias=[];
+  for(const k of Object.keys(NOM)){const A='<!--c:'+k+'-->',B='<!--/c:'+k+'-->',a=d.html.indexOf(A),b=d.html.indexOf(B);if(a>=0&&b>a&&!d.html.slice(a+A.length,b).trim())vacias.push(k)}
+  d.tema=String(d.tema||'').replace(/\/\*ocultas\*\/[\s\S]*?\/\*fin-ocultas\*\//,'')+(vacias.length?'/*ocultas*/'+vacias.map(k=>'#nav a[href="#'+SEC[k]+'"]').join(',')+'{display:none}/*fin-ocultas*/':'');
+  /* Accesos del inicio (solo proyectos con la marca c:accesos): una fila por sección escrita. */
+  {const A='<!--c:accesos-->',B='<!--/c:accesos-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
+   if(a>=0&&b>a){if(c.proTitulo&&!des.proyecto)des.proyecto=lineas(c.proCifras).filter(i=>!i.g&&/^\d/.test(i.b)).slice(0,3).map(i=>i.b+' '+i.a.toLowerCase()).join(' · ');
+    if(c.terTitulo&&!des.terreno)des.terreno=sinEm(c.terSub||'');
+    const fil=Object.keys(NOM).filter(k=>vacias.indexOf(k)<0).map(k=>'\n          <a href="#'+SEC[k]+'"><span class="nm">'+NOM[k]+'</span><span class="fl" aria-hidden="true">→</span><span class="de">'+esc(des[k]||'')+'</span></a>').join('');
+    d.html=d.html.slice(0,a+A.length)+(fil?'<div class="bloque pad">\n        <p class="rot">El proyecto hoy</p>\n        <div class="accesos">'+fil+'\n        </div>\n      </div>':'')+d.html.slice(b)}}
   return d}
-module.exports={aplicarCliente,aplicarSecciones,lineas,estado,usadas,alcDe,ALC};
+module.exports={aplicarCliente,aplicarSecciones,lineas,estado,usadas,alcDe,ALC,plantilla,portadaDe};

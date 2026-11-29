@@ -3,11 +3,15 @@
      clave.json   = documento clientesClave/<pid> del tablero: {carpeta, llave} (llave AES-256 en hexadecimal). NUNCA se guarda en el repositorio.
      cliente.json = documento clientesAprob/<pid> del tablero: {contenido, etapa, aprobadoEn, …}.
    Abre p/<carpeta>/datos.enc, reemplaza las secciones con el contenido aprobado (cliente.js) y lo vuelve a cifrar.
+   Proyecto nuevo (29-11-2026): agregar la palabra «nuevo» al final crea la carpeta del proyecto con el contenido aprobado
+   (solo si no existe). Sin ella, un proyecto que no existe es un error: así una llave equivocada no crea carpetas sueltas.
    Imágenes nuevas (29-11-2026): tercer argumento opcional, una carpeta con los archivos bajados del tablero, cada uno
    con nombre <assetId>.<ext>. Por cada imagen de cliente.json «imagenes» que el contenido aprobado usa y la app no tiene,
    la cifra con la llave del proyecto y la agrega. No borra imágenes ni toca el resto del sitio. Se niega si hay montos, si falta el nombre o si no es una aprobación. */
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
-const [,,fClave,fCli,dImg]=process.argv;
+const [,,fClave,fCli,dImg0,modo0]=process.argv;
+// «nuevo» (como tercer o cuarto argumento) permite CREAR el proyecto en el sitio si su carpeta no existe todavía.
+const esNuevo=dImg0==='nuevo'||modo0==='nuevo',dImg=dImg0==='nuevo'?(modo0||''):dImg0;
 if(!fClave||!fCli){console.error('Uso: node herramientas/republicar.js clave.json cliente.json');process.exit(2)}
 const R=path.join(__dirname,'..'),rc=path.resolve(fClave);
 if(rc.startsWith(path.resolve(R)+path.sep)){console.error('La clave no puede estar dentro del repositorio.');process.exit(2)}
@@ -15,9 +19,13 @@ const clave=JSON.parse(fs.readFileSync(fClave,'utf8')),cli=JSON.parse(fs.readFil
 if(!/^[0-9a-f]{24}$/.test(clave.carpeta||'')||!/^[0-9a-f]{64}$/.test(clave.llave||''))throw new Error('clave.json no tiene carpeta y llave válidas');
 if(!cli.aprobadoEn||!cli.contenido)throw new Error('cliente.json no es una aprobación (debe ser clientesAprob/<pid>)');
 const llave=Buffer.from(clave.llave,'hex'),f=path.join(R,'p',clave.carpeta,'datos.enc');
-if(!fs.existsSync(f))throw new Error('No existe la carpeta del proyecto en el sitio');
-const b=fs.readFileSync(f),dc=crypto.createDecipheriv('aes-256-gcm',llave,b.subarray(0,12));dc.setAuthTag(b.subarray(b.length-16));
-const d=JSON.parse(Buffer.concat([dc.update(b.subarray(12,b.length-16)),dc.final()]).toString('utf8'));
+const existe=fs.existsSync(f);
+if(!existe&&!esNuevo)throw new Error('No existe la carpeta del proyecto en el sitio. Si es un proyecto que nunca se ha publicado, corre la herramienta con «nuevo».');
+if(existe&&esNuevo)throw new Error('El proyecto ya existe en el sitio: corre la herramienta sin «nuevo».');
+let d;
+if(existe){const b=fs.readFileSync(f),dc=crypto.createDecipheriv('aes-256-gcm',llave,b.subarray(0,12));dc.setAuthTag(b.subarray(b.length-16));
+  d=JSON.parse(Buffer.concat([dc.update(b.subarray(12,b.length-16)),dc.final()]).toString('utf8'))}
+else{if(!cli.pid)throw new Error('La aprobación no trae el pid del proyecto');d=require('./cliente.js').plantilla(cli);fs.mkdirSync(path.dirname(f),{recursive:true})}
 if(cli.pid&&d.pid&&cli.pid!==d.pid)throw new Error('La aprobación es de otro proyecto ('+cli.pid+' ≠ '+d.pid+')');
 const antes=d.html;
 // Imágenes nuevas: solo las que el contenido aprobado usa y la app todavía no tiene.
@@ -41,4 +49,4 @@ if(!d.archivos)d.archivos={};
 cl.aplicarCliente(d,cli);
 const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',llave,iv);
 fs.writeFileSync(f,Buffer.concat([iv,c.update(Buffer.from(JSON.stringify(d),'utf8')),c.final(),c.getAuthTag()]));
-console.log('OK · '+d.nombre+' · '+(antes===d.html?'sin cambios de contenido':'contenido actualizado')+' · '+(nuevas.length?nuevas.length+' imagen(es) nueva(s): '+nuevas.join(', ')+' · ':'')+'publicado '+d.actualizado);
+console.log('OK · '+d.nombre+' · '+(existe?'':'proyecto creado en la app · ')+(antes===d.html?'sin cambios de contenido':'contenido actualizado')+' · '+(nuevas.length?nuevas.length+' imagen(es) nueva(s): '+nuevas.join(', ')+' · ':'')+'publicado '+d.actualizado);
