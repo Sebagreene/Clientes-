@@ -23,7 +23,7 @@ function alcDe(c){const pid=String(c.alcance||'').split(',').map(x=>x.trim()).fi
   const et=keys.includes(c.alcEnTrabajo)?c.alcEnTrabajo:keys[0],def=ALC.find(a=>a[0]===et);
   let pasos=String(c.alcPasos||'').split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split('|').map(y=>y.trim());return{a:p[0],b:p[1]||''}}).filter(p=>p.a);
   if(!pasos.length)pasos=def[2].map(a=>({a,b:''}));
-  const n=Math.max(1,Math.min(pasos.length,parseInt(c.alcPaso,10)||1)),pri=ALC.findIndex(a=>a[0]===keys[0]);
+  const n=Math.max(1,Math.min(pasos.length,parseInt(c.alcPaso,10)||1)),pri=ALC.findIndex(a=>a[0]===et);   // «Etapas siguientes»: las no contratadas que vienen después de la etapa en trabajo
   return{et,nombre:def[1],pasos,n,otras:ALC.filter(a=>keys.includes(a[0])&&a[0]!==et).map(a=>a[1]),
     sig:ALC.filter((a,i)=>i>pri&&!keys.includes(a[0])).map(a=>a[1]),
     esp:keys.includes('especialidades')?null:String(c.alcEsp||'').split(';').map(norm).filter(Boolean)}}
