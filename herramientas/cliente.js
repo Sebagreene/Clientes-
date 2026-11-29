@@ -34,14 +34,15 @@ function aplicarCliente(d,cli){
   if(!c.titulo||!c.enQue)throw new Error('Falta el nombre o «En qué estamos» ('+d.nombre+')');
   const al=alcDe(c),bn=al?al.n:n,bt=al?al.pasos.length:7,av=(al?'Paso ':'Etapa ')+bn+' de '+bt;
   let barra='';for(let i=1;i<=bt;i++)barra+=i<bn?'<i class="h"></i>':i===bn?'<i class="a"></i>':'<i></i>';
-  let h='<div class="bloque pad">\n        <p class="rot">En qué estamos'+(al?' · '+esc(al.nombre):'')+'</p>\n        <h2>'+conEm(c.enQue)+'</h2>\n        <p class="txt">'+av+(c.enQueTxt?' · '+esc(c.enQueTxt):'')+'</p>\n        <div class="barra" role="img" aria-label="'+av+'">'+barra+'</div>\n      </div>';
+  const hoy=fecha(new Date(Date.now()-3*3600e3).toISOString());
+  /* Línea «Actualizado el…» arriba del inicio (SG, 29-11-2026): el cliente ve de inmediato de cuándo es lo que mira. */
+  let h='<div class="pad"><span class="tim ok">Actualizado el '+hoy+'</span></div>\n\n      <div class="bloque pad">\n        <p class="rot">En qué estamos'+(al?' · '+esc(al.nombre):'')+'</p>\n        <h2>'+conEm(c.enQue)+'</h2>\n        <p class="txt">'+av+(c.enQueTxt?' · '+esc(c.enQueTxt):'')+'</p>\n        <div class="barra" role="img" aria-label="'+av+'">'+barra+'</div>\n      </div>';
   if(c.hito)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Próximo hito</p>\n        <h3>'+esc(c.hito)+'</h3>\n        <p class="chico">'+(c.hitoFecha?'<span class="num">'+fecha(c.hitoFecha)+'</span>':'Fecha por confirmar')+(c.hitoNota?' · '+esc(c.hitoNota):'')+'</p>\n      </div>';
   if(c.reunionTitulo||c.reunionTxt)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Última reunión'+(c.reunionFecha?' · <span class="num">'+fecha(c.reunionFecha)+'</span>':'')+'</p>\n        <h3>'+esc(c.reunionTitulo||'')+'</h3>\n        '+(c.reunionTxt?'<p class="txt">'+esc(c.reunionTxt)+'</p>':'')+'\n      </div>';
   const A='<!--c:inicio-->',B='<!--/c:inicio-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
   if(a<0||b<a)throw new Error('datos.json sin marcas c:inicio ('+d.nombre+')');
   d.html=d.html.slice(0,a+A.length)+h+d.html.slice(b);
   aplicarSecciones(d,c,n,cli.imagenes);
-  const hoy=fecha(new Date(Date.now()-3*3600e3).toISOString());
   if(c.titulo!==d.nombre){d.nombre=c.titulo;d.nombreHtml=esc(c.titulo)}
   if(c.lugar)d.lugar=c.lugar;
   d.estado=av+' · '+c.enQue.replace(/\s*·\s*/g,' ');
