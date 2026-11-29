@@ -18,7 +18,7 @@ function aplicarCliente(d,cli){
   const A='<!--c:inicio-->',B='<!--/c:inicio-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
   if(a<0||b<a)throw new Error('datos.json sin marcas c:inicio ('+d.nombre+')');
   d.html=d.html.slice(0,a+A.length)+h+d.html.slice(b);
-  aplicarSecciones(d,c);
+  aplicarSecciones(d,c,n);
   const hoy=fecha(new Date(Date.now()-3*3600e3).toISOString());
   if(c.titulo!==d.nombre){d.nombre=c.titulo;d.nombreHtml=esc(c.titulo)}
   if(c.lugar)d.lugar=c.lugar;
@@ -31,14 +31,15 @@ function aplicarCliente(d,cli){
    Cada una se escribe en el tablero en texto simple, una línea por dato y las partes separadas por «|».
    Una línea que empieza con «#» es un título de grupo. Entre *asteriscos* va el énfasis del título.
    Si la sección no trae título, se deja lo que la app ya tenía. */
-const lineas=t=>String(t||'').split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>{if(x[0]==='#')return{g:x.replace(/^#+\s*/,'')};const p=x.split('|').map(y=>y.trim());return{a:p[0]||'',b:p[1]||'',c:p[2]||''}});
+const lineas=t=>String(t||'').split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>{if(x[0]==='#')return{g:x.replace(/^#+\s*/,'')};const p=x.split('|').map(y=>y.trim());return{a:p[0]||'',b:p[1]||'',c:p[2]||'',d:p[3]||''}});
 const estado=t=>{t=String(t||'').toLowerCase();return /list|entreg|aprob|termin|hech|vigente/.test(t)?'ok':/trabaj|prepar|curso|contratad|cotiz|revis|ingres/.test(t)?'prep':'pend'};
 const em=t=>esc(t).replace(/\*([^*]+)\*/g,'<em>$1</em>');
 const sinEm=t=>String(t||'').replace(/\*/g,'');
 const numSpan=t=>esc(t).replace(/(\d{2}-\d{2}-\d{4})/g,'<span class="num">$1</span>');
 const PASOS=['Preparación del expediente','Ingreso a la Dirección de Obras','Observaciones de la Dirección de Obras','Reingreso','Aprobación'];
 const PASOS_C=['En preparación','Ingresado','Con observaciones','Reingresado','Aprobado'];
-const SEC={municipal:'municipal',especialidades:'especialidades',render:'imagenes',terreno:'terreno'};
+const ETAPAS_C=['Antecedentes','Cotizaciones','Contrato','Arquitectura conceptual','Arquitectura de detalle','Municipal','Control de obra'];
+const SEC={proyecto:'proyecto',municipal:'municipal',especialidades:'especialidades',render:'imagenes',terreno:'terreno'};
 function tit(rot,h,sub){return '<div class="tit-vista">\n        <p class="rot">'+esc(rot)+'</p>\n        <h2>'+em(h)+'</h2>\n        '+(sub?'<p class="chico">'+numSpan(sub)+'</p>\n      ':'')+'</div>'}
 function listaEst(its,def){let h='',ab=false,prim=true;const cierra=()=>{if(ab){h+='\n        </ul>';ab=false}};
   for(const i of its){if(i.g){cierra();h+='\n        <p class="'+(prim?'rot':'grupo')+'">'+esc(i.g)+'</p>';prim=false;continue}
@@ -87,12 +88,40 @@ function secTerreno(c){let h=tit('Detalle del terreno',c.terTitulo,c.terSub);
   if(dc.length){h+='\n      <div class="bloque">\n        <p class="rot">Documento base</p>\n        <ul class="lista">';dc.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+'</span><span class="chico num">'+esc(i.b)+'</span></li>'});h+='\n        </ul>\n      </div>'}
   if(c.terAl)h+='\n      <p class="pie">Estudio normativo al '+fecha(c.terAl)+'</p>';
   return {h,de:''}}
-function aplicarSecciones(d,c){
-  const hacer={municipal:c.munTitulo&&secMunicipal,especialidades:c.espTitulo&&secEspecialidades,render:c.renTitulo&&secRender,terreno:c.terTitulo&&secTerreno};
+/* Sección Proyecto (29-11-2026). Cifras «Rótulo | dato | nota»; tipos «Tipo | cantidad»; planos «archivo.jpg | título | pie»
+   (solo ordena, quita y titula los planos que la app ya tiene); reuniones «fecha | título | acuerdos | entregado».
+   Las etapas salen solas de la etapa del proyecto. */
+function secProyecto(c,d,viejo,n){
+  const GIF='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',dim={};
+  viejo.replace(/data-ver="([^"]+)"[^>]*><img[^>]*alt="([^"]*)" width="(\d+)" height="(\d+)"/g,(m,a,al,w,hh)=>{dim[a]={al,w,hh};return m});
+  let h=tit('Proyecto · etapa en trabajo',c.proTitulo,c.proSub);
+  const ci=lineas(c.proCifras).filter(i=>!i.g),ti=lineas(c.proTipos).filter(i=>!i.g);
+  if(ci.length||ti.length){h+='\n\n      <div class="bloque">\n        <p class="rot">'+esc(c.proCifrasTit||'El proyecto en cifras')+'</p>';
+    if(ci.length){h+='\n        <div class="ficha">';ci.forEach(i=>{h+='\n          <div><p class="rot">'+esc(i.a)+'</p><p class="dato'+(/^\d/.test(i.b)?' num':'')+'">'+esc(i.b)+'</p>'+(i.c?'<p class="chico">'+esc(i.c)+'</p>':'')+'</div>'});h+='\n        </div>'}
+    if(ti.length){h+='\n        <ul class="lista">';ti.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+'</span><span class="num">'+esc(i.b)+'</span></li>'});h+='\n        </ul>'}
+    h+='\n      </div>'}
+  const pl=lineas(c.proPlanos).filter(i=>!i.g);
+  if(pl.length){const tp=c.proPlanosTit||'Planos';h+='\n\n      <div class="bloque">\n        <p class="rot">'+esc(tp)+'</p>\n        <div class="plantas" data-galeria="'+esc(tp)+'">';
+    pl.forEach(i=>{const q=dim[i.a];if(!q)throw new Error('Proyecto: el plano «'+i.a+'» no está cargado en la app ('+d.nombre+'). Las imágenes nuevas las sube Claude.');
+      h+='\n          <figure><button class="foto-btn" data-ver="'+esc(i.a)+'" data-t="'+esc(i.b)+'"><img class="foto" data-enc="'+esc(i.a)+'" src="'+GIF+'" alt="'+esc(q.al)+'" width="'+q.w+'" height="'+q.hh+'"></button><figcaption>'+esc(i.c||i.b)+'</figcaption></figure>'});
+    h+='\n        </div>\n        <p class="chico">Toque un plano para verlo grande.</p>\n      </div>'}
+  if(n>=1){h+='\n\n      <div class="bloque">\n        <p class="rot">Etapas del proyecto</p>\n        <ol class="etapas">';
+    ETAPAS_C.forEach((nm,k)=>{const e=k+1;h+='\n          <li'+(e===n?' class="act"':e>n?' class="fut"':'')+'><span class="n">'+e+'</span><span class="nm">'+esc(nm)+(e===n&&c.proEtapaNota?'<span class="sub">'+esc(c.proEtapaNota)+'</span>':'')+'</span><span class="tim '+(e<n?'ok">Hecha':e===n?'prep">En trabajo':'pend">Por iniciar')+'</span></li>'});
+    h+='\n        </ol>\n      </div>'}
+  const re=lineas(c.proReuniones).filter(i=>!i.g);
+  if(re.length){h+='\n\n      <div class="bloque">\n        <p class="rot">Reuniones y entregas</p>\n        <div>';
+    re.forEach(i=>{h+='\n          <div class="reu"><p class="rot num">'+esc(i.a)+'</p><h3>'+esc(i.b)+'</h3>'+(i.c?'<p class="txt">'+esc(i.c)+'</p>':'')+(i.d?'<p class="chico">Entregado: '+esc(i.d.replace(/^entregado:\s*/i,''))+'</p>':'')+'</div>'});
+    h+='\n        </div>\n      </div>'}
+  return {h,de:''}}
+function aplicarSecciones(d,c,n){
+  // La sección Proyecto puede no traer marcas en datos publicados antes del 29-11-2026: se le ponen.
+  if(c.proTitulo&&d.html.indexOf('<!--c:proyecto-->')<0){const m=/<section class="vista pad" id="v-proyecto"[^>]*>/.exec(d.html);
+    if(m){const a=m.index+m[0].length,b=d.html.indexOf('</section>',a);if(b>a)d.html=d.html.slice(0,a)+'<!--c:proyecto-->'+d.html.slice(a,b)+'<!--/c:proyecto-->'+d.html.slice(b)}}
+  const hacer={proyecto:c.proTitulo&&secProyecto,municipal:c.munTitulo&&secMunicipal,especialidades:c.espTitulo&&secEspecialidades,render:c.renTitulo&&secRender,terreno:c.terTitulo&&secTerreno};
   for(const k of Object.keys(hacer)){if(!hacer[k])continue;
     const A='<!--c:'+k+'-->',B='<!--/c:'+k+'-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
     if(a<0||b<a)throw new Error('datos.json sin marcas c:'+k+' ('+d.nombre+')');
-    const r=hacer[k](c,d,d.html.slice(a,b));
+    const r=hacer[k](c,d,d.html.slice(a,b),n);
     d.html=d.html.slice(0,a+A.length)+'\n      '+r.h+'\n    '+d.html.slice(b);
     if(r.de){const re=new RegExp('(<a href="#'+SEC[k]+'">.*?<span class="de">)[^<]*(</span>)');if(re.test(d.html))d.html=d.html.replace(re,(m,x,y)=>x+esc(r.de)+y)}}
   return d}
