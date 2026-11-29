@@ -1,7 +1,7 @@
 /* App de clientes · funcionamiento sin conexión.
    La app (página, estilos, íconos) se guarda al instalar. Lo de cada proyecto (cifrado) se guarda la primera vez que se abre.
    Con conexión siempre se pide lo nuevo primero; sin conexión se muestra lo guardado. */
-const VER='mx0tivys',C_APP='app-'+VER,C_PROY='proy';
+const VER='mx15p92o',C_APP='app-'+VER,C_PROY='proy';
 const BASE=['./','index.html','base.css','app.js','manifest.webmanifest','trece7.png','icono-192.png','icono-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C_APP).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C_APP&&k!==C_PROY).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

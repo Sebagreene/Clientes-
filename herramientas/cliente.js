@@ -1,0 +1,99 @@
+/* Contenido aprobado en el tablero (clientesApp/<pid>.contenido) → bloques del inicio de la app.
+   Uso desde build.js: aplicarCliente(datos, cliente). cliente = {contenido:{…}, etapa, aprobadoEn}.
+   Toca lo que está entre <!--c:inicio--> y <!--/c:inicio-->, el nombre, el lugar, el estado y la fecha;
+   y, si vienen escritas, las secciones entre <!--c:municipal|especialidades|render|terreno-->. */
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fecha=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?m[3]+'-'+m[2]+'-'+m[1]:''};
+const PROHIBIDO=/\bUF\b|\$\s?\d|\bCLP\b|honorario|aval[uú]o|tasaci[oó]n/i;
+function conEm(t){const i=t.lastIndexOf('·');return i<0?esc(t):esc(t.slice(0,i+1))+' <em>'+esc(t.slice(i+1).trim())+'</em>'}
+function aplicarCliente(d,cli){
+  const c=cli.contenido||{},n=Math.max(0,Math.min(7,parseInt(cli.etapa,10)||0));
+  const todo=Object.values(c).join(' \n ');
+  if(PROHIBIDO.test(todo))throw new Error('El contenido del cliente trae un monto o dato económico: no se publica ('+d.nombre+')');
+  if(!c.titulo||!c.enQue)throw new Error('Falta el nombre o «En qué estamos» ('+d.nombre+')');
+  let barra='';for(let i=1;i<=7;i++)barra+=i<n?'<i class="h"></i>':i===n?'<i class="a"></i>':'<i></i>';
+  let h='<div class="bloque pad">\n        <p class="rot">En qué estamos</p>\n        <h2>'+conEm(c.enQue)+'</h2>\n        <p class="txt">Etapa '+n+' de 7'+(c.enQueTxt?' · '+esc(c.enQueTxt):'')+'</p>\n        <div class="barra" role="img" aria-label="Etapa '+n+' de 7">'+barra+'</div>\n      </div>';
+  if(c.hito)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Próximo hito</p>\n        <h3>'+esc(c.hito)+'</h3>\n        <p class="chico">'+(c.hitoFecha?'<span class="num">'+fecha(c.hitoFecha)+'</span>':'Fecha por confirmar')+(c.hitoNota?' · '+esc(c.hitoNota):'')+'</p>\n      </div>';
+  if(c.reunionTitulo||c.reunionTxt)h+='\n\n      <div class="bloque pad">\n        <p class="rot">Última reunión'+(c.reunionFecha?' · <span class="num">'+fecha(c.reunionFecha)+'</span>':'')+'</p>\n        <h3>'+esc(c.reunionTitulo||'')+'</h3>\n        '+(c.reunionTxt?'<p class="txt">'+esc(c.reunionTxt)+'</p>':'')+'\n      </div>';
+  const A='<!--c:inicio-->',B='<!--/c:inicio-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
+  if(a<0||b<a)throw new Error('datos.json sin marcas c:inicio ('+d.nombre+')');
+  d.html=d.html.slice(0,a+A.length)+h+d.html.slice(b);
+  aplicarSecciones(d,c);
+  const hoy=fecha(new Date(Date.now()-3*3600e3).toISOString());
+  if(c.titulo!==d.nombre){d.nombre=c.titulo;d.nombreHtml=esc(c.titulo)}
+  if(c.lugar)d.lugar=c.lugar;
+  d.estado='Etapa '+n+' de 7 · '+c.enQue.replace(/\s*·\s*/g,' ');
+  d.actualizado=hoy;
+  d.html=d.html.replace(/Publicado por (Trece7|GreeneStudio) · [\d-]+/,(m,e)=>'Publicado por '+e+' · '+hoy);
+  return d}
+
+/* ===== Secciones Municipal, Especialidades, Render y Terreno (28-11-2026) =====
+   Cada una se escribe en el tablero en texto simple, una línea por dato y las partes separadas por «|».
+   Una línea que empieza con «#» es un título de grupo. Entre *asteriscos* va el énfasis del título.
+   Si la sección no trae título, se deja lo que la app ya tenía. */
+const lineas=t=>String(t||'').split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>{if(x[0]==='#')return{g:x.replace(/^#+\s*/,'')};const p=x.split('|').map(y=>y.trim());return{a:p[0]||'',b:p[1]||'',c:p[2]||''}});
+const estado=t=>{t=String(t||'').toLowerCase();return /list|entreg|aprob|termin|hech|vigente/.test(t)?'ok':/trabaj|prepar|curso|contratad|cotiz|revis|ingres/.test(t)?'prep':'pend'};
+const em=t=>esc(t).replace(/\*([^*]+)\*/g,'<em>$1</em>');
+const sinEm=t=>String(t||'').replace(/\*/g,'');
+const numSpan=t=>esc(t).replace(/(\d{2}-\d{2}-\d{4})/g,'<span class="num">$1</span>');
+const PASOS=['Preparación del expediente','Ingreso a la Dirección de Obras','Observaciones de la Dirección de Obras','Reingreso','Aprobación'];
+const PASOS_C=['En preparación','Ingresado','Con observaciones','Reingresado','Aprobado'];
+const SEC={municipal:'municipal',especialidades:'especialidades',render:'imagenes',terreno:'terreno'};
+function tit(rot,h,sub){return '<div class="tit-vista">\n        <p class="rot">'+esc(rot)+'</p>\n        <h2>'+em(h)+'</h2>\n        '+(sub?'<p class="chico">'+numSpan(sub)+'</p>\n      ':'')+'</div>'}
+function listaEst(its,def){let h='',ab=false,prim=true;const cierra=()=>{if(ab){h+='\n        </ul>';ab=false}};
+  for(const i of its){if(i.g){cierra();h+='\n        <p class="'+(prim?'rot':'grupo')+'">'+esc(i.g)+'</p>';prim=false;continue}
+    if(!ab){h+='\n        <ul class="lista">';ab=true}prim=false;
+    h+='\n          <li><span>'+esc(i.a)+(i.c?'<br><span class="chico">'+esc(i.c)+'</span>':'')+'</span><span class="tim '+estado(i.b)+'">'+esc(i.b||def)+'</span></li>'}
+  cierra();return h}
+function secMunicipal(c){const its=lineas(c.munDocs),docs=its.filter(i=>!i.g),n={ok:0,prep:0,pend:0};docs.forEach(i=>n[estado(i.b)]++);
+  const p=Math.max(1,Math.min(5,parseInt(c.munPaso,10)||1));
+  let h=tit('Estatus municipal',c.munTitulo,c.munDom)+'\n\n      <div class="bloque">\n        <p class="rot">Dónde va el trámite</p>\n        <ol class="pasos">';
+  PASOS.forEach((nm,i)=>{if(i===4)nm+=/anteproyecto/i.test(c.munTitulo)?' del anteproyecto':' del permiso';h+='\n          <li'+(i+1===p?' class="act"':'')+'><span class="nm">'+esc(nm)+(i+1===p?'<span class="sub">En curso</span>':i+1<p?'<span class="sub">Hecho</span>':'')+'</span></li>'});
+  h+='\n        </ol>\n      </div>';
+  const cip=lineas(c.munCip).filter(i=>!i.g);
+  if(cip.length){h+='\n\n      <div class="bloque">\n        <p class="rot">Certificado de informaciones previas</p>\n        <ul class="lista">';cip.forEach(i=>{h+='\n          <li><span>'+numSpan(i.a)+'</span>'+(i.b?'<span class="tim '+estado(i.b)+'">'+esc(i.b)+'</span>':'')+'</li>'});h+='\n        </ul>\n      </div>'}
+  if(docs.length){const pl=(k,u,v)=>k+' '+(k===1?u:v);
+    h+='\n\n      <div class="bloque">\n        <p class="rot">Expediente · '+docs.length+' documentos</p>\n        <div class="avance" role="img" aria-label="'+pl(n.ok,'listo','listos')+', '+n.prep+' en preparación, '+pl(n.pend,'pendiente','pendientes')+'">'+(n.ok?'<i class="ok" style="flex:'+n.ok+'"></i>':'')+(n.prep?'<i class="prep" style="flex:'+n.prep+'"></i>':'')+(n.pend?'<i class="pend" style="flex:'+n.pend+'"></i>':'')+'</div>\n        <div class="leyenda"><span class="tim ok">'+pl(n.ok,'listo','listos')+'</span><span class="tim prep">'+n.prep+' en preparación</span><span class="tim pend">'+pl(n.pend,'pendiente','pendientes')+'</span></div>\n'+listaEst(its,'Pendiente').replace('<p class="rot">','<p class="grupo">')+'\n      </div>'}
+  if(c.munNecesita)h+='\n\n      <div class="bloque">\n        <p class="rot">Lo que necesitamos del propietario</p>\n        <p class="nota">'+esc(c.munNecesita)+'</p>\n      </div>';
+  if(c.munAl)h+='\n      <p class="pie">Lista del expediente al '+fecha(c.munAl)+'</p>';
+  return {h,de:PASOS_C[p-1]+(docs.length?' · '+n.ok+' de '+docs.length+' documentos listos':'')}}
+function secEspecialidades(c){const its=lineas(c.espLista),e=its.filter(i=>!i.g),n={ok:0,prep:0,pend:0};e.forEach(i=>n[estado(i.b)]++);
+  let h=tit('Estatus de especialidades',c.espTitulo,c.espNota)+'\n      <div class="bloque">'+listaEst(its,'Por contratar')+'\n      </div>';
+  if(c.espAl)h+='\n      <p class="pie">Especialidades al '+fecha(c.espAl)+'</p>';
+  const pc=e.filter(i=>estado(i.b)==='pend').every(i=>/contrat/i.test(i.b||'Por contratar'));
+  return {h,de:(n.ok+n.prep?(n.ok+n.prep)+' en curso · ':'')+n.pend+(pc?' por contratar':' por iniciar')}}
+function secRender(c,d,viejo){const f=lineas(c.renFotos).filter(i=>!i.g),dim={};
+  viejo.replace(/data-ver="([^"]+)"[^>]*><img[^>]*alt="([^"]*)" width="(\d+)" height="(\d+)"/g,(m,a,al,w,hh)=>{dim[a]={al,w,hh};return m});
+  const GIF='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  let h=tit('Render y presentaciones',c.renTitulo,c.renSub);
+  if(f.length){h+='\n      <div class="galeria" data-galeria="'+esc(sinEm(c.renGaleria||c.renSub||'Render'))+'">';
+    f.forEach((i,k)=>{const q=dim[i.a];if(!q)throw new Error('Render: la imagen «'+i.a+'» no está cargada en la app ('+d.nombre+'). Las imágenes nuevas las sube Claude.');
+      h+='\n        <figure><button class="foto-btn" data-ver="'+esc(i.a)+'" data-t="'+esc(sinEm(i.b))+'"><img class="foto" data-enc="'+esc(i.a)+'" src="'+GIF+'" alt="'+esc(i.c||q.al)+'" width="'+q.w+'" height="'+q.hh+'"></button><figcaption><span class="n">'+String(k+1).padStart(2,'0')+'</span><span class="t">'+em(i.b)+'</span></figcaption></figure>'});
+    h+='\n      </div>'}
+  const pr=lineas(c.renPres).filter(i=>!i.g);
+  if(pr.length){h+='\n\n      <div class="bloque">\n        <p class="rot">Presentaciones entregadas</p>\n        <ul class="lista">';pr.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+'</span><span class="chico num">'+esc(i.b)+'</span></li>'});h+='\n        </ul>\n      </div>'}
+  return {h,de:f.length?f.length+' render':''}}
+function secTerreno(c){let h=tit('Detalle del terreno',c.terTitulo,c.terSub);
+  const fi=lineas(c.terFicha).filter(i=>!i.g),m=/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/.exec(c.terMapa||'');
+  if(fi.length||m){h+='\n      <div class="bloque">';
+    if(fi.length){h+='\n        <div class="ficha">';fi.forEach(i=>{h+='\n          <div><p class="rot">'+esc(i.a)+'</p><p class="dato'+(/^\d/.test(i.b)?' num':'')+'">'+esc(i.b)+'</p>'+(i.c?'<p class="chico">'+esc(i.c)+'</p>':'')+'</div>'});h+='\n        </div>'}
+    if(m)h+='\n        <a class="enl" href="https://www.google.com/maps/search/?api=1&query='+m[1]+'%2C'+m[2]+'" target="_blank" rel="noopener">Abrir en el mapa</a>';
+    h+='\n      </div>'}
+  const us=lineas(c.terUsos).filter(i=>!i.g);
+  if(us.length){h+='\n      <div class="bloque">\n        <p class="rot">Qué se puede hacer</p>\n        <ul class="lista">';us.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+'</span><span class="chico" style="text-align:right">'+esc(i.b)+'</span></li>'});h+='\n        </ul>\n      </div>'}
+  const no=lineas(c.terNorma).filter(i=>!i.g);
+  if(no.length){h+='\n      <div class="bloque">\n        <p class="rot">Altura y superficie que permite la norma</p>\n        <ul class="lista">';no.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+(i.b?'<br><span class="chico">'+esc(i.b)+'</span>':'')+'</span><span class="num" style="text-align:right">'+esc(i.c).replace(/\s*\/\s*/g,'<br>')+'</span></li>'});h+='\n        </ul>'+(c.terNormaNota?'\n        <p class="chico">'+esc(c.terNormaNota)+'</p>':'')+'\n      </div>'}
+  const dc=lineas(c.terDoc).filter(i=>!i.g);
+  if(dc.length){h+='\n      <div class="bloque">\n        <p class="rot">Documento base</p>\n        <ul class="lista">';dc.forEach(i=>{h+='\n          <li><span>'+esc(i.a)+'</span><span class="chico num">'+esc(i.b)+'</span></li>'});h+='\n        </ul>\n      </div>'}
+  if(c.terAl)h+='\n      <p class="pie">Estudio normativo al '+fecha(c.terAl)+'</p>';
+  return {h,de:''}}
+function aplicarSecciones(d,c){
+  const hacer={municipal:c.munTitulo&&secMunicipal,especialidades:c.espTitulo&&secEspecialidades,render:c.renTitulo&&secRender,terreno:c.terTitulo&&secTerreno};
+  for(const k of Object.keys(hacer)){if(!hacer[k])continue;
+    const A='<!--c:'+k+'-->',B='<!--/c:'+k+'-->',a=d.html.indexOf(A),b=d.html.indexOf(B);
+    if(a<0||b<a)throw new Error('datos.json sin marcas c:'+k+' ('+d.nombre+')');
+    const r=hacer[k](c,d,d.html.slice(a,b));
+    d.html=d.html.slice(0,a+A.length)+'\n      '+r.h+'\n    '+d.html.slice(b);
+    if(r.de){const re=new RegExp('(<a href="#'+SEC[k]+'">.*?<span class="de">)[^<]*(</span>)');if(re.test(d.html))d.html=d.html.replace(re,(m,x,y)=>x+esc(r.de)+y)}}
+  return d}
+module.exports={aplicarCliente,aplicarSecciones,lineas,estado};
