@@ -54,11 +54,23 @@ $("fCod").addEventListener("submit",function(ev){ev.preventDefault();var c=norm(
   .catch(function(e){err.textContent=e.message==="no-existe"?"No encontramos un proyecto con ese código. Revise que esté bien escrito.":e.name==="OperationError"?"No se pudo abrir el proyecto con ese código.":"No hay conexión. Inténtelo de nuevo en un momento.";err.hidden=false})
   .then(function(){btn.disabled=false;btn.textContent=t0;pintarLista()})});
 
+/* ---------- registro de uso (SG 30-11-2026) ----------
+   Avisa a la oficina cuándo se abre un proyecto y qué secciones se miran. Solo viaja: la carpeta del proyecto, la sección,
+   la versión publicada y si es teléfono o computador. Sin nombre, ubicación ni datos del equipo. Si falla, no pasa nada.
+   Un equipo de la oficina se excluye abriendo una vez  …/#no-registrar  (se revierte con  …/#registrar). */
+var REG="https://registro-proyectos.sebastian-d66.workers.dev/e",regVisto={},regT=0,MOVIL=/iphone|ipad|ipod|android/i.test(navigator.userAgent||"");
+function sinReg(){try{return localStorage.getItem("t7c.sinReg")==="1"}catch(e){return false}}
+function anotar(s){try{var P=abiertos[actual];if(!P||sinReg()||navigator.onLine===false)return;if(s==="imagenes")s="render";
+  var t=Date.now(),nueva=!regT||t-regT>30*60*1000;if(nueva)regVisto={};if(regVisto[actual+"|"+s])return;regVisto[actual+"|"+s]=1;regT=t;
+  fetch(REG,{method:"POST",keepalive:true,body:JSON.stringify({c:P.carpeta,a:nueva?"abrir":"ver",s:s,v:String(P.datos.ver||""),d:MOVIL?"m":"d"})}).catch(function(){})}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible"||$("proy").hidden)return;var h=(location.hash||"").replace("#","");if(VISTAS.indexOf(h)>=0)anotar(h)});
+
 /* ---------- vistas ---------- */
 /* toque propio de cada proyecto (datos.tema): estilos que solo valen mientras se ve ese proyecto */
 function tema(css){var e=$("temaProy");if(!e){e=document.createElement("style");e.id="temaProy";document.head.appendChild(e)}if(e.textContent!==(css||""))e.textContent=css||""}
 function faltaInst(){var ins=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,sal=false;try{sal=sessionStorage.getItem("t7c.sinInst")==="1"}catch(e){}return !ins&&!sal}
 function ver(){var h=(location.hash||"").replace("#",""),cs=leer();
+  if(h==="no-registrar"||h==="registrar"){try{if(h==="registrar")localStorage.removeItem("t7c.sinReg");else localStorage.setItem("t7c.sinReg","1")}catch(e){}$("regOf").hidden=!sinReg();location.replace("#proyectos");return}
   /* en el navegador, primero la pantalla «Instale la aplicación» (aunque haya un proyecto guardado) */
   if(faltaInst()){tema("");$("v-proyectos").hidden=false;$("proy").hidden=true;$("nav").hidden=true;$("cargando").hidden=true;return}
   if(!actual){try{actual=sessionStorage.getItem("t7c.actual")}catch(e){}if(cs.indexOf(actual)<0)actual=cs.length===1?cs[0]:null}
@@ -68,7 +80,7 @@ function ver(){var h=(location.hash||"").replace("#",""),cs=leer();
   $("v-proyectos").hidden=true;$("nav").hidden=false;
   var box=$("proy");
   var mostrar=function(){box.hidden=false;$("cargando").hidden=true;VISTAS.forEach(function(v){var s=$("v-"+v);if(s)s.hidden=v!==h});
-    $("nav").querySelectorAll("a").forEach(function(a){var on=a.getAttribute("href")==="#"+h;if(on){a.setAttribute("aria-current","page");try{a.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}}else a.removeAttribute("aria-current")});window.scrollTo(0,0)};
+    $("nav").querySelectorAll("a").forEach(function(a){var on=a.getAttribute("href")==="#"+h;if(on){a.setAttribute("aria-current","page");try{a.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}}else a.removeAttribute("aria-current")});window.scrollTo(0,0);anotar(h)};
   if(box.dataset.cod===actual){tema((abiertos[actual]||{datos:{}}).datos.tema);mostrar();return}
   box.hidden=true;$("cargando").hidden=false;var c=actual;
   abrirProyecto(c).then(function(P){if(actual!==c)return;box.innerHTML=P.datos.html;box.dataset.cod=c;document.title=(P.datos.nombre||"Proyecto")+" · Trece7";tema(P.datos.tema);cargarImgs(box,P);mostrar()})
@@ -114,5 +126,5 @@ if("serviceWorker" in navigator){var teniaSW=!!navigator.serviceWorker.controlle
   window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){
     document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")r.update().catch(function(){})})}).catch(function(){})})}
 
-pintarLista();ver();
+$("regOf").hidden=!sinReg();pintarLista();ver();
 })();

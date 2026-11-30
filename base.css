@@ -346,3 +346,6 @@ h1 em,h2 em,h3 em,.tarj em,.galeria .t em{font-style:normal}
 .inst1 .btn{align-self:stretch}
 .inst1 .aviso.ok{background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:11px 13px;margin:0}
 .inst1-seguir{align-self:center;background:none;border:0;padding:10px 8px;font:inherit;font-size:14px;color:rgba(255,255,255,.78);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* registro de uso: aviso al cliente (SG 30-11-2026) */
+.reg-nota{font-size:12.5px;line-height:1.45;color:var(--gris);margin:14px 2px 0;max-width:46ch}
