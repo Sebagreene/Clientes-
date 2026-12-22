@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de Proyectos</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/mapbox-gl/3.8.0/mapbox-gl.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+/* Mapa a pantalla completa; panel lateral con filtros y lista; en teléfono el panel pasa abajo. */
+:root{
+  --bg:#faf7f2; --surface:#ffffff; --surface-2:#f3ede4; --ink:#2b2624; --ink-2:#6b5f59; --muted:#9c8f88;
+  --accent:#a45334; --border:#e6dccd; --shadow:0 6px 24px -8px rgba(43,38,36,.35);
+  --e0:#5b6b7a; --e1:#8d6e63; --e2:#b9873b; --e3:#c9a227; --e4:#3f8f6b; --e5:#2f7fa3; --e6:#6d4a86; --e7:#a3402c;
+  --font:'Jost','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#1c1815; --surface:#242019; --surface-2:#2c2620; --ink:#f3ecdf; --ink-2:#cdbfb2; --muted:#8f8177; --accent:#e0824f; --border:#3c332b; color-scheme:dark; } }
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);display:grid;grid-template-columns:340px 1fr;overflow:hidden}
+#panel{display:flex;flex-direction:column;min-height:0;background:var(--surface);border-right:1px solid var(--border);z-index:2}
+.cab{padding:16px 16px 10px;border-bottom:1px solid var(--border)}
+.eye{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:21px;font-weight:600;margin:2px 0 2px;text-wrap:balance}
+.sub{font-size:12.5px;color:var(--ink-2)}
+.filtros{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:focus-visible,.it:focus-visible,#buscar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#buscar{width:100%;margin-top:10px;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--ink)}
+#lista{flex:1;min-height:0;overflow:auto;padding:6px 8px 10px;margin:0;list-style:none}
+.grupo{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:10px 8px 4px}
+.it{display:grid;grid-template-columns:12px 1fr;gap:9px;align-items:start;width:100%;text-align:left;font:inherit;padding:7px 8px;border-radius:9px;border:0;background:transparent;color:inherit;cursor:pointer}
+.it:hover,.it.on{background:var(--surface-2)}
+.pt{width:12px;height:12px;border-radius:50%;margin-top:4px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.it b{display:block;font-weight:500;font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
+.it small{display:block;font-size:12px;color:var(--ink-2)}
+.vacio{padding:14px 10px;font-size:13px;color:var(--ink-2)}
+.pie{padding:8px 16px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+#mapa{position:relative;min-width:0;min-height:0}
+#gl{position:absolute;inset:0}
+.flot{position:absolute;z-index:2;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
+#base{top:12px;left:12px;display:flex;padding:3px;gap:2px}
+#base .chip{border:0;background:transparent}
+#base .chip[aria-pressed="true"]{background:var(--accent);color:#fff}
+#ley{left:12px;bottom:28px;padding:9px 12px;font-size:12px;color:var(--ink-2);display:grid;gap:3px}
+#ley div{display:flex;align-items:center;gap:7px}
+#ley i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#aviso{top:50%;left:50%;transform:translate(-50%,-50%);padding:16px 18px;max-width:min(420px,86%);font-size:14px;line-height:1.45}
+.mk{width:18px;height:18px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.55);cursor:pointer;transition:transform .12s ease}
+.mk.aprox{border-style:dashed}
+.mk.on{transform:scale(1.45);z-index:3}
+.mapboxgl-popup-content{font-family:var(--font);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);min-width:230px;max-width:300px}
+.mapboxgl-popup-close-button{color:var(--ink-2);font-size:18px;padding:2px 8px}
+.pp h2{font-size:15px;font-weight:600;margin:0 14px 4px 0;line-height:1.25}
+.pp .pill{display:inline-block;font-size:11.5px;color:#fff;border-radius:999px;padding:2px 9px;margin:0 4px 6px 0}
+.pp dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:12.5px}
+.pp dt{color:var(--muted)} .pp dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:760px){
+  body{grid-template-columns:1fr;grid-template-rows:55% 45%}
+  #mapa{order:1} #panel{order:2;border-right:0;border-top:1px solid var(--border)}
+  #ley{display:none}
+}
+@media (prefers-reduced-motion: reduce){ .mk{transition:none} }
+</style>
+</head>
+<body>
+<aside id="panel">
+  <div class="cab">
+    <div class="eye">GreeneStudio · Trece7</div>
+    <h1>Mapa de Proyectos</h1>
+    <div class="sub" id="cuenta"></div>
+    <div class="filtros" id="f-emp" role="group" aria-label="Empresa"></div>
+    <div class="filtros" id="f-sit" role="group" aria-label="Situación"></div>
+    <input id="buscar" type="search" placeholder="Buscar proyecto, comuna o cliente" aria-label="Buscar">
+  </div>
+  <ul id="lista"></ul>
+  <div class="pie" id="pie"></div>
+</aside>
+<main id="mapa">
+  <div id="gl"></div>
+  <div id="base" class="flot" role="group" aria-label="Mapa base"></div>
+  <div id="ley" class="flot" aria-label="Colores por etapa"></div>
+  <div id="aviso" class="flot" hidden></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mapbox-gl/3.8.0/mapbox-gl.min.js"></script>
+<script>
+var DATOS = [], AL = '', TK = '';
+// Los datos no viven en este sitio: llegan en el enlace que arma el tablero Control de Proyectos (parte #d=…, que no viaja al servidor).
+(function(){ try { var m = /[#&]d=([A-Za-z0-9_-]+)/.exec(location.hash); if(!m) return;
+  var b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  var o = JSON.parse(new TextDecoder().decode(u)); if(o && Array.isArray(o.d)){ DATOS = o.d.filter(function(p){ return p && isFinite(p.lat) && isFinite(p.lon); }); AL = String(o.al || ''); TK = String(o.tk || ''); } } catch(e){} })();
+var TOKEN = ''; // la llave del mapa también llega en el enlace del tablero: este sitio no guarda llaves
+var ET = ['En estudio','1 · Antecedentes Primitivos','2 · Cotizaciones','3 · Contrato','4 · Arq Conceptual','5 · Arq Detalle','6 · Municipal','7 · Control de Obra'];
+var F = { emp:'Todas', sit:'Todos', q:'' }, sel = null, mapa = null, marcas = {}, pop = null;
+function col(e){ return getComputedStyle(document.documentElement).getPropertyValue('--e' + e).trim() || '#666'; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function norm(s){ s = String(s || '').toLowerCase(); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch(e){} return s; }
+function fecha(f){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+function visibles(){ var q = norm(F.q); return DATOS.filter(function(p){ return (F.emp === 'Todas' || p.emp === F.emp) && (F.sit === 'Todos' || p.sit === F.sit) && (!q || norm([p.n, p.com, p.cli, p.dir, p.et].join(' ')).indexOf(q) >= 0); }); }
+function chips(id, ops, k){ var el = document.getElementById(id); el.innerHTML = ops.map(function(o){ return '<button type="button" class="chip" data-k="' + k + '" data-v="' + esc(o) + '" aria-pressed="' + (F[k] === o) + '">' + esc(o) + '</button>'; }).join(''); }
+function pintar(){
+  chips('f-emp', ['Todas','GreeneStudio','Trece7'], 'emp'); chips('f-sit', ['Todos','Trabajando','En estudio'], 'sit');
+  var V = visibles(), ids = {}; V.forEach(function(p){ ids[p.id] = 1; });
+  document.getElementById('cuenta').textContent = V.length + ' de ' + DATOS.length + ' proyectos con ubicación';
+  var h = '', orden = V.slice().sort(function(a, b){ return (b.e - a.e) || a.n.localeCompare(b.n, 'es'); }), ult = null;
+  orden.forEach(function(p){ if(p.e !== ult){ ult = p.e; h += '<li class="grupo">' + esc(ET[p.e] || 'Sin etapa') + '</li>'; }
+    h += '<li><button type="button" class="it' + (sel === p.id ? ' on' : '') + '" data-id="' + esc(p.id) + '"><span class="pt" style="background:' + col(p.e) + '"></span><span><b>' + esc(p.n) + '</b><small>' + esc([p.com, p.emp].filter(Boolean).join(' · ')) + '</small></span></button></li>'; });
+  document.getElementById('lista').innerHTML = h || '<li class="vacio">Ningún proyecto calza con ese filtro.</li>';
+  Object.keys(marcas).forEach(function(id){ var el = marcas[id].getElement(); el.hidden = !ids[id]; el.style.display = ids[id] ? '' : 'none'; el.classList.toggle('on', sel === id); });
+  return V;
+}
+function encuadrar(V){ if(!mapa || !V.length) return; var b = new mapboxgl.LngLatBounds(); V.forEach(function(p){ b.extend([p.lon, p.lat]); }); mapa.fitBounds(b, { padding:70, maxZoom:14, duration:600 }); }
+function abrir(id, volar){
+  var p = DATOS.filter(function(x){ return x.id === id; })[0]; if(!p || !mapa) return; sel = id; pintar();
+  if(pop) pop.remove();
+  var filas = [['Dirección', [p.dir, p.com].filter(Boolean).join(', ')], ['Cliente', p.cli], ['Jefe de proyecto', p.jefe], ['Próximo hito', [p.hito, fecha(p.hf)].filter(Boolean).join(' · ')]].filter(function(f){ return f[1]; });
+  pop = new mapboxgl.Popup({ offset:16, maxWidth:'300px' }).setLngLat([p.lon, p.lat]).setHTML('<div class="pp"><h2>' + esc(p.n) + '</h2><span class="pill" style="background:' + col(p.e) + '">' + esc(ET[p.e] || 'Sin etapa') + '</span><span class="pill" style="background:#55514d">' + esc(p.emp) + '</span>' + (p.aprox ? '<span class="pill" style="background:#8e8983">Punto aproximado</span>' : '') + '<dl>' + filas.map(function(f){ return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl></div>').addTo(mapa);
+  pop.on('close', function(){ if(sel === id){ sel = null; pintar(); } });
+  if(volar) mapa.flyTo({ center:[p.lon, p.lat], zoom:Math.max(mapa.getZoom(), 15.5), duration:900 });
+  var b = document.querySelector('.it[data-id="' + id + '"]'); if(b && b.scrollIntoView) b.scrollIntoView({ block:'nearest' });
+}
+var BASES = [['Satélite','mapbox://styles/mapbox/satellite-streets-v12'], ['Calles','mapbox://styles/mapbox/streets-v12'], ['Claro','mapbox://styles/mapbox/light-v11']], base = 0;
+function pintarBase(){ document.getElementById('base').innerHTML = BASES.map(function(b, i){ return '<button type="button" class="chip" data-base="' + i + '" aria-pressed="' + (base === i) + '">' + b[0] + '</button>'; }).join(''); }
+function aviso(t){ var a = document.getElementById('aviso'); a.textContent = t; a.hidden = false; }
+document.getElementById('ley').innerHTML = [7,6,5,4,3,2,1,0].map(function(e){ return '<div><i style="background:' + col(e) + '"></i>' + ET[e] + '</div>'; }).join('');
+document.getElementById('pie').textContent = DATOS.length ? 'Datos del tablero Control de Proyectos al ' + fecha(AL) + '. Uso interno.' : 'Sin datos.';
+pintarBase(); pintar();
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-k],[data-id],[data-base]'); if(!t) return;
+  if(t.dataset.k){ F[t.dataset.k] = t.dataset.v; if(pop) pop.remove(); sel = null; encuadrar(pintar()); }
+  else if(t.dataset.id) abrir(t.dataset.id, true);
+  else if(t.dataset.base){ base = Number(t.dataset.base); pintarBase(); if(mapa) mapa.setStyle(BASES[base][1]); } });
+document.getElementById('buscar').addEventListener('input', function(){ F.q = this.value; pintar(); });
+if(!DATOS.length) aviso('Este mapa se abre desde el botón «Mapa proyectos» del tablero Control de Proyectos.');
+else if(!window.mapboxgl) aviso('No se pudo cargar el mapa. Revisa la conexión a internet y vuelve a abrir la página.');
+else if(!mapboxgl.supported()) aviso('Este navegador no puede dibujar el mapa (WebGL apagado). La lista de proyectos sigue disponible.');
+else {
+  mapboxgl.accessToken = TK || TOKEN;
+  mapa = new mapboxgl.Map({ container:'gl', style:BASES[0][1], center:[-70.65, -33.45], zoom:4, attributionControl:true });
+  mapa.addControl(new mapboxgl.NavigationControl({ showCompass:false }), 'top-right');
+  mapa.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+  mapa.addControl(new mapboxgl.ScaleControl({ unit:'metric' }), 'bottom-right');
+  mapa.on('error', function(ev){ var m = ev && ev.error && ev.error.message || ''; if(/401|token/i.test(m)) aviso('Mapbox no aceptó la llave del mapa. Avísale a Claude para renovarla.'); });
+  DATOS.forEach(function(p){ var el = document.createElement('div'); el.className = 'mk' + (p.aprox ? ' aprox' : ''); el.style.background = col(p.e); el.title = p.n;
+    el.addEventListener('click', function(ev){ ev.stopPropagation(); abrir(p.id, false); });
+    marcas[p.id] = new mapboxgl.Marker({ element:el }).setLngLat([p.lon, p.lat]).addTo(mapa); });
+  mapa.once('load', function(){ encuadrar(pintar()); window.__listo = true; });
+}
+</script>
+</body>
+</html>
